@@ -1,0 +1,84 @@
+local GameManager = require(script.GameManager)
+local CombatHandler = require(script.CombatHandler)
+
+-- O'yin elementlarini yaratish
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+-- Game state folder
+local GameState = Instance.new("Folder")
+GameState.Name = "GameState"
+GameState.Parent = ReplicatedStorage
+
+local MatchTime = Instance.new("IntValue")
+MatchTime.Name = "MatchTime"
+MatchTime.Value = 0
+MatchTime.Parent = GameState
+
+-- Game events folder
+local GameEvents = Instance.new("Folder")
+GameEvents.Name = "GameEvents"
+GameEvents.Parent = ReplicatedStorage
+
+local AnnounceWinner = Instance.new("RemoteEvent")
+AnnounceWinner.Name = "AnnounceWinner"
+AnnounceWinner.Parent = GameEvents
+
+-- Combat events folder
+local CombatEvents = Instance.new("Folder")
+CombatEvents.Name = "CombatEvents"
+CombatEvents.Parent = ReplicatedStorage
+
+local AttackEvent = Instance.new("RemoteEvent")
+AttackEvent.Name = "Attack"
+AttackEvent.Parent = CombatEvents
+
+local TakeDamageEvent = Instance.new("RemoteEvent") 
+TakeDamageEvent.Name = "TakeDamage"
+TakeDamageEvent.Parent = CombatEvents
+
+-- Systemlarni ishga tushirish
+CombatHandler.Init()
+
+-- Player qo'shilganda
+game.Players.PlayerAdded:Connect(function(player)
+    player.CharacterAdded:Connect(function(character)
+        wait(2)
+        -- Player tayyor bo'lganda match boshlash
+        if #game.Players:GetPlayers() >= 2 then
+            GameManager.StartMatch()
+        end
+    end)
+end)
+
+-- Arena yaratish
+function CreateArena()
+    local arena = Instance.new("Part")
+    arena.Name = "Arena"
+    arena.Size = Vector3.new(100, 5, 100)
+    arena.Position = Vector3.new(0, 2.5, 0)
+    arena.Anchored = true
+    arena.BrickColor = BrickColor.new("Dark stone grey")
+    arena.Parent = workspace
+    
+    -- Chegara devorlari
+    local walls = {
+        {Size = Vector3.new(100, 20, 2), Position = Vector3.new(0, 10, 50)},
+        {Size = Vector3.new(100, 20, 2), Position = Vector3.new(0, 10, -50)},
+        {Size = Vector3.new(2, 20, 100), Position = Vector3.new(50, 10, 0)},
+        {Size = Vector3.new(2, 20, 100), Position = Vector3.new(-50, 10, 0)}
+    }
+    
+    for _, wall in ipairs(walls) do
+        local wallPart = Instance.new("Part")
+        wallPart.Size = wall.Size
+        wallPart.Position = wall.Position
+        wallPart.Anchored = true
+        wallPart.BrickColor = BrickColor.new("Bright red")
+        wallPart.Transparency = 0.3
+        wallPart.Parent = workspace
+    end
+end
+
+-- O'yinni boshlash
+CreateArena()
+print("Rivals-style game started!")

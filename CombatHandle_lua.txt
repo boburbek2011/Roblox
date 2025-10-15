@@ -1,0 +1,105 @@
+local CombatHandler = {}
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local DamageMultipliers = {
+    [1] = {1.0, 1.2, 1.5}, -- Light attack combo
+    [2] = {1.5, 1.8, 2.0}, -- Heavy attack combo  
+    [3] = {2.0, 2.5, 3.0}  -- Special attack combo
+}
+
+function CombatHandler.Init()
+    ReplicatedStorage.CombatEvents.Attack.OnServerEvent:Connect(function(player, attackIndex, comboCount, targetPosition)
+        CombatHandler.ProcessAttack(player, attackIndex, comboCount, targetPosition)
+    end)
+end
+
+function CombatHandler.ProcessAttack(attacker, attackIndex, comboCount, targetPosition)
+    local character = attacker.Character
+    if not character then return end
+    
+    local humanoid = character:FindFirstChild("Humanoid")
+    local rootPart = character:FindFirstChild("HumanoidRootPart")
+    
+    if not humanoid or not rootPart then return end
+    
+    local comboIndex = math.min(comboCount, 3)
+    local baseDamage = Attacks[attackIndex].Damage
+    local multiplier = DamageMultipliers[attackIndex][comboIndex]
+    local finalDamage = baseDamage * multiplier
+    
+    local hitPlayers = FindPlayersInRange(rootPart.Position, 10) -- 10 stud radius
+    
+    for _, targetPlayer in ipairs(hitPlayers) do
+        if targetPlayer ~= attacker and targetPlayer.Character then
+            local targetHumanoid = targetPlayer.Character:FindFirstChild("Humanoid")
+            local targetRoot = targetPlayer.Character:FindFirstChild("HumanoidRootPart")
+            
+            if targetHumanoid and targetRoot then
+                local distance = (targetRoot.Position - rootPart.Position).Magnitude
+                local direction = (targetRoot.Position - rootPart.Position).Unit
+                local lookVector = rootPart.CFrame.LookVector
+                
+                if distance <= 10 and direction:Dot(lookVector) > 0.5 then
+                    CombatHandler.ApplyDamage(targetHumanoid, finalDamage, attacker)
+                    CombatHandler.ApplyKnockback(targetRoot, direction, finalDamage)
+                    ReplicatedStorage.CombatEvents.TakeDamage:FireClient(targetPlayer, finalDamage, attacker.Name)
+                end
+            end
+        end
+    end
+end
+
+function CombatHandler.FindPlayersInRange(position, range)
+    local playersInRange = {}
+    local players = Players:GetPlayers()
+    
+    for _, player in ipairs(players) do
+        if player.Character then
+            local rootPart = player.Character:FindFirstChild("HumanoidRootPart")
+            if rootPart and (rootPart.Position - position).Magnitude <= range then
+                table.insert(playersInRange, player)
+            end
+        end
+    end
+    
+    return playersInRange
+end
+
+function CombatHandler.ApplyDamage(humanoid, damage, attacker)
+    local currentHealth = humanoid.Health
+    humanoid.Health = math.max(0, currentHealth - damage)
+    
+    if humanoid.Health <= 0 then
+        CombatHandler.HandleDeath(humanoid.Parent, attacker)
+    end
+end
+
+function CombatHandler.ApplyKnockback(part, direction, force)
+    local bodyVelocity = Instance.new("BodyVelocity")
+    bodyVelocity.Velocity = direction * force * 2 + Vector3.new(0, force, 0)
+    bodyVelocity.MaxForce = Vector3.new(4000, 4000, 4000)
+    bodyVelocity.Parent = part
+    
+    game:GetService("Debris"):AddItem(bodyVelocity, 0.2)
+end
+
+function CombatHandler.HandleDeath(victim, killer)
+    wait(3) 
+    
+    if victim and victim.Parent then
+local spawnPoints = workspace:FindFirstChild("SpawnPoints")
+        if spawnPoints and #spawnPoints:GetChildren() > 0 then
+            local randomSpawn = spawnPoints:GetChildren()[math.random(1, #spawnPoints:GetChildren())]
+            victim:SetPrimaryPartCFrame(randomSpawn.CFrame + Vector3.new(0, 5, 0))
+        end
+        
+        local humanoid = victim:FindFirstChild("Humanoid")
+        if humanoid then
+            humanoid.Health = 100
+        end
+    end
+end
+
+return CombatHandler

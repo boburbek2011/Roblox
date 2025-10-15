@@ -1,0 +1,118 @@
+local Player = game.Players.LocalPlayer
+local Character = script.Parent
+local Humanoid = Character:WaitForChild("Humanoid")
+local Mouse = Player:GetMouse()
+
+-- Combat variables
+local Cooldowns = {}
+local ComboCount = 0
+local LastAttackTime = 0
+
+-- Hujumlar
+local Attacks = {
+    {
+        Name = "Light Attack",
+        Damage = 10,
+        Cooldown = 0.5,
+        Key = Enum.KeyCode.Q
+    },
+    {
+        Name = "Heavy Attack", 
+        Damage = 25,
+        Cooldown = 1.5,
+        Key = Enum.KeyCode.E
+    },
+    {
+        Name = "Special Attack",
+        Damage = 40,
+        Cooldown = 3,
+        Key = Enum.KeyCode.R
+    }
+}
+
+-- Key input
+game:GetService("UserInputService").InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Keyboard then
+        for i, attack in ipairs(Attacks) do
+            if input.KeyCode == attack.Key then
+                PerformAttack(attack, i)
+                break
+            end
+        end
+    end
+end)
+
+function PerformAttack(attackData, attackIndex)
+    local now = tick()
+    
+    -- Cooldown tekshirish
+    if Cooldowns[attackIndex] and now - Cooldowns[attackIndex] < attackData.Cooldown then
+        return
+    end
+    
+    -- Combo system
+    if now - LastAttackTime < 1.5 then
+        ComboCount += 1
+    else
+        ComboCount = 1
+    end
+    
+    LastAttackTime = now
+    Cooldowns[attackIndex] = now
+    
+    -- Serverga hujum qilish
+    game.ReplicatedStorage.CombatEvents.Attack:FireServer(attackIndex, ComboCount, Mouse.Hit.p)
+    
+    -- Local effects
+    PlayAttackEffects(attackData)
+end
+
+function PlayAttackEffects(attackData)
+    -- Animation va effectlar
+    local TweenService = game:GetService("TweenService")
+    
+    -- Characterning qisqa silkinishi
+    if Character.PrimaryPart then
+        local originalPos = Character.PrimaryPart.Position
+        local tweenInfo = TweenInfo.new(0.1, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+        local tween = TweenService:Create(Character.PrimaryPart, tweenInfo, {Position = originalPos + Vector3.new(0, 0.5, 0)})
+        tween:Play()
+    end
+end
+
+-- Damage indicator
+game.ReplicatedStorage.CombatEvents.TakeDamage.OnClientEvent:Connect(function(damage, attacker)
+    -- Damage number ko'rsatish
+    ShowDamageNumber(damage)
+    
+    -- Screen effect
+    if damage > 20 then
+        PlayScreenShake()
+    end
+end)
+
+function ShowDamageNumber(damage)
+    local DamageGui = Instance.new("ScreenGui")
+    local TextLabel = Instance.new("TextLabel")
+    
+    TextLabel.Size = UDim2.new(0, 100, 0, 50)
+    TextLabel.Position = UDim2.new(0.5, -50, 0.3, 0)
+    TextLabel.Text = "-" .. damage
+    TextLabel.TextColor3 = Color3.fromRGB(255, 50, 50)
+    TextLabel.TextScaled = true
+    TextLabel.BackgroundTransparency = 1
+    TextLabel.Parent = DamageGui
+    DamageGui.Parent = Player.PlayerGui
+    
+    -- Animation
+    local tweenInfo = TweenInfo.new(1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+    local tween = TweenService:Create(TextLabel, tweenInfo, {
+        Position = UDim2.new(0.5, -50, 0.2, 0),
+        TextTransparency = 1
+    })
+    tween:Play()
+    
+    delay(1.5, function()
+        DamageGui:Destroy()
+    end)
+end

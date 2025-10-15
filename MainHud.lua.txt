@@ -1,0 +1,91 @@
+local Player = game.Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+
+-- Asosiy HUD
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "MainHUD"
+ScreenGui.Parent = PlayerGui
+
+-- Health bar
+local HealthFrame = Instance.new("Frame")
+HealthFrame.Size = UDim2.new(0, 200, 0, 30)
+HealthFrame.Position = UDim2.new(0, 10, 0, 10)
+HealthFrame.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+HealthFrame.Parent = ScreenGui
+
+local HealthBar = Instance.new("Frame")
+HealthBar.Size = UDim2.new(1, 0, 1, 0)
+HealthBar.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
+HealthBar.Parent = HealthFrame
+
+local HealthText = Instance.new("TextLabel")
+HealthText.Size = UDim2.new(1, 0, 1, 0)
+HealthText.Text = "100/100"
+HealthText.TextColor3 = Color3.fromRGB(255, 255, 255)
+HealthText.BackgroundTransparency = 1
+HealthText.Parent = HealthFrame
+
+-- Ability cooldowns
+local CooldownFrame = Instance.new("Frame")
+CooldownFrame.Size = UDim2.new(0, 300, 0, 50)
+CooldownFrame.Position = UDim2.new(0.5, -150, 1, -60)
+CooldownFrame.BackgroundTransparency = 0.5
+CooldownFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+CooldownFrame.Parent = ScreenGui
+
+local Buttons = {
+    {Key = "Q", Text = "Light Attack", Cooldown = 0.5},
+    {Key = "E", Text = "Heavy Attack", Cooldown = 1.5},
+    {Key = "R", Text = "Special", Cooldown = 3}
+}
+
+for i, button in ipairs(Buttons) do
+    local ButtonFrame = Instance.new("Frame")
+    ButtonFrame.Size = UDim2.new(0, 80, 0, 40)
+    ButtonFrame.Position = UDim2.new((i-1)/3, 10, 0, 5)
+    ButtonFrame.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+    ButtonFrame.Parent = CooldownFrame
+    
+    local KeyLabel = Instance.new("TextLabel")
+    KeyLabel.Size = UDim2.new(1, 0, 0.5, 0)
+    KeyLabel.Text = button.Key
+    KeyLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    KeyLabel.BackgroundTransparency = 1
+    KeyLabel.Parent = ButtonFrame
+    
+    local TextLabel = Instance.new("TextLabel")
+    TextLabel.Size = UDim2.new(1, 0, 0.5, 0)
+    TextLabel.Position = UDim2.new(0, 0, 0.5, 0)
+    TextLabel.Text = button.Text
+    TextLabel.TextSize = 10
+    TextLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+    TextLabel.BackgroundTransparency = 1
+    TextLabel.Parent = ButtonFrame
+end
+
+-- Health update
+local function UpdateHealth()
+    local character = Player.Character
+    if character then
+        local humanoid = character:FindFirstChild("Humanoid")
+        if humanoid then
+            local health = humanoid.Health
+            local maxHealth = humanoid.MaxHealth
+            
+            HealthBar.Size = UDim2.new(health/maxHealth, 0, 1, 0)
+            HealthText.Text = math.floor(health) .. "/" .. maxHealth
+            
+            -- Rang o'zgartirish
+            if health > 70 then
+                HealthBar.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
+            elseif health > 30 then
+                HealthBar.BackgroundColor3 = Color3.fromRGB(255, 255, 0)
+            else
+                HealthBar.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+            end
+        end
+    end
+end
+
+-- Health monitoring
+game:GetService("RunService").Heartbeat:Connect(UpdateHealth)

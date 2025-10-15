@@ -1,0 +1,73 @@
+local GameManager = {}
+
+-- O'yin sozlamalari
+local GameSettings = {
+    MatchDuration = 300, -- 5 daqiqa
+    MaxPlayers = 4,
+    MinPlayers = 2,
+    RespawnTime = 3
+}
+
+-- Arena pozitsiyalari
+local SpawnPositions = {
+    Vector3.new(0, 5, 20),
+    Vector3.new(0, 5, -20),
+    Vector3.new(20, 5, 0),
+    Vector3.new(-20, 5, 0)
+}
+
+function GameManager.StartMatch()
+    local players = game.Players:GetPlayers()
+    
+    -- Playerlarni arena atrofiga joylashtirish
+    for i, player in ipairs(players) do
+        if player.Character then
+            local spawnPos = SpawnPositions[i] or SpawnPositions[1]
+            player.Character:SetPrimaryPartCFrame(CFrame.new(spawnPos))
+            
+            -- Health va stats reset
+            local humanoid = player.Character:FindFirstChild("Humanoid")
+            if humanoid then
+                humanoid.Health = 100
+            end
+        end
+    end
+    
+    -- Match vaqtini boshlash
+    game.ReplicatedStorage.GameState.MatchTime.Value = GameSettings.MatchDuration
+    
+    while game.ReplicatedStorage.GameState.MatchTime.Value > 0 do
+        wait(1)
+        game.ReplicatedStorage.GameState.MatchTime.Value -= 1
+    end
+    
+    GameManager.EndMatch()
+end
+
+function GameManager.EndMatch()
+    -- G'olibni aniqlash
+    local players = game.Players:GetPlayers()
+    local highestHealth = 0
+    local winner = nil
+    
+    for _, player in ipairs(players) do
+        if player.Character then
+            local humanoid = player.Character:FindFirstChild("Humanoid")
+            if humanoid and humanoid.Health > highestHealth then
+                highestHealth = humanoid.Health
+                winner = player
+            end
+        end
+    end
+    
+    -- G'olibni e'lon qilish
+    if winner then
+        game.ReplicatedStorage.GameEvents.AnnounceWinner:FireAllClients(winner.Name .. " g'alaba qozondi!")
+    end
+    
+    -- 5 soniyadan keyin yangi match
+    wait(5)
+    GameManager.StartMatch()
+end
+
+return GameManager
